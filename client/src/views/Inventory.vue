@@ -261,6 +261,18 @@ export default {
   min-width: 300px;
 }
 
+@media (max-width: 767px) {
+  /* Let the header wrap and the search box shrink so the card fits a phone width */
+  .card-header {
+    flex-wrap: wrap;
+  }
+
+  .search-box {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
 .search-icon {
   position: absolute;
   left: 0.75rem;

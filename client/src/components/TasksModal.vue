@@ -538,7 +538,7 @@ label {
   font-size: 0.688rem;
   font-weight: 600;
   text-transform: uppercase;
-  padding: 0.25rem 0.625rem;
+  padding: var(--space-1) var(--space-3);
   border-radius: 4px;
   letter-spacing: 0.025em;
 }
@@ -573,7 +573,7 @@ label {
 .status-badge {
   font-size: 0.75rem;
   font-weight: 600;
-  padding: 0.25rem 0.625rem;
+  padding: var(--space-1) var(--space-3);
   border-radius: 4px;
   margin-left: auto;
 }

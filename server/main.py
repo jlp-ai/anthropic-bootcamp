@@ -1,8 +1,9 @@
+from datetime import date, timedelta
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
 from pydantic import BaseModel
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
+from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, submitted_restocking_orders
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -89,6 +90,10 @@ class DemandForecast(BaseModel):
     forecasted_demand: int
     trend: str
     period: str
+    # Restocking fields: must be declared here, otherwise response_model strips them
+    unit_cost: Optional[float] = None
+    category: Optional[str] = None
+    quantity_on_hand: Optional[int] = None
 
 class BacklogItem(BaseModel):
     id: str
@@ -119,6 +124,43 @@ class CreatePurchaseOrderRequest(BaseModel):
     unit_cost: float
     expected_delivery_date: str
     notes: Optional[str] = None
+
+# Supplier lead time in days, by item category. Assumed values for the demo:
+# no supplier data exists, so the delay depends on the category only.
+LEAD_TIME_DAYS = {
+    'Circuit Boards': 14,
+    'Sensors': 10,
+    'Controllers': 18,
+    'Actuators': 21,
+    'Power Supplies': 12,
+}
+DEFAULT_LEAD_TIME_DAYS = 14
+
+class RestockingRequestItem(BaseModel):
+    sku: str
+    quantity: int
+
+class CreateRestockingOrderRequest(BaseModel):
+    items: List[RestockingRequestItem]
+    budget: float
+
+class RestockingOrderItem(BaseModel):
+    sku: str
+    name: str
+    category: str
+    quantity: int
+    unit_cost: float
+
+class SubmittedOrder(BaseModel):
+    id: str
+    order_number: str
+    items: List[RestockingOrderItem]
+    total_value: float
+    budget: float
+    status: str
+    submitted_date: str
+    lead_time_days: int
+    expected_delivery: str
 
 # API endpoints
 @app.get("/")
@@ -165,6 +207,61 @@ def get_order(order_id: str):
 def get_demand_forecasts():
     """Get demand forecasts"""
     return demand_forecasts
+
+@app.post("/api/restocking-orders", response_model=SubmittedOrder, status_code=201)
+def create_restocking_order(request: CreateRestockingOrderRequest):
+    """Submit a restocking order. Prices and categories come from the forecasts, never from the client."""
+    if not request.items:
+        raise HTTPException(status_code=400, detail="Order must contain at least one item")
+
+    forecasts_by_sku = {f["item_sku"]: f for f in demand_forecasts}
+    order_items = []
+    for requested in request.items:
+        forecast = forecasts_by_sku.get(requested.sku)
+        if not forecast:
+            raise HTTPException(status_code=400, detail=f"Unknown SKU {requested.sku}")
+        if requested.quantity < 1:
+            raise HTTPException(status_code=400, detail=f"Quantity must be at least 1 for {requested.sku}")
+        order_items.append({
+            "sku": forecast["item_sku"],
+            "name": forecast["item_name"],
+            "category": forecast.get("category") or "Unknown",
+            "quantity": requested.quantity,
+            "unit_cost": forecast.get("unit_cost") or 0.0,
+        })
+
+    # Total is recomputed server side so a client cannot bypass the budget check
+    total_value = round(sum(i["quantity"] * i["unit_cost"] for i in order_items), 2)
+    if total_value > request.budget:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Order total {total_value} exceeds budget {request.budget}"
+        )
+
+    # The order is complete only when its slowest item arrives, hence the max
+    lead_time_days = max(
+        LEAD_TIME_DAYS.get(i["category"], DEFAULT_LEAD_TIME_DAYS) for i in order_items
+    )
+    today = date.today()
+    sequence = len(submitted_restocking_orders) + 1
+    new_order = {
+        "id": str(sequence),
+        "order_number": f"RST-{today.year}-{sequence:04d}",
+        "items": order_items,
+        "total_value": total_value,
+        "budget": request.budget,
+        "status": "Submitted",
+        "submitted_date": today.isoformat(),
+        "lead_time_days": lead_time_days,
+        "expected_delivery": (today + timedelta(days=lead_time_days)).isoformat(),
+    }
+    submitted_restocking_orders.append(new_order)
+    return new_order
+
+@app.get("/api/restocking-orders", response_model=List[SubmittedOrder])
+def get_restocking_orders():
+    """Get submitted restocking orders, most recent first"""
+    return list(reversed(submitted_restocking_orders))
 
 @app.get("/api/backlog", response_model=List[BacklogItem])
 def get_backlog():

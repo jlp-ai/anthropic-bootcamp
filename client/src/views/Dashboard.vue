@@ -812,9 +812,16 @@ export default {
 
 .charts-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  /* minmax(0, 1fr) lets cards shrink below their content width, which prevented page-level horizontal overflow */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem;
   margin-bottom: 1.5rem;
+}
+
+@media (max-width: 767px) {
+  .charts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .chart-card.full-width {
@@ -846,7 +853,7 @@ export default {
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-3);
   font-size: 0.875rem;
   color: #475569;
 }
@@ -865,6 +872,13 @@ export default {
   align-items: center;
   padding: 1rem;
   min-height: 240px;
+}
+
+@media (max-width: 767px) {
+  /* Stack donut and metrics on phones: two fixed columns overflowed the card */
+  .order-health-container {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .order-health-chart {
@@ -898,7 +912,7 @@ export default {
 .donut-legend-compact {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0.625rem 1.25rem;
+  gap: var(--space-3) var(--space-6);
 }
 
 .legend-item-compact {
@@ -921,7 +935,7 @@ export default {
 .health-metric {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--space-2);
   text-align: center;
   width: 100%;
 }

@@ -381,6 +381,8 @@ export default {
   flex-direction: column;
   align-items: center;
   flex: 1;
+  /* min-width: 0 lets bars shrink below their label width on narrow screens */
+  min-width: 0;
   max-width: 80px;
 }
 
