@@ -580,7 +580,7 @@ export default {
   width: 100%;
   max-width: 80px;
   display: flex;
-  gap: 6px;
+  gap: var(--space-1);
   justify-content: center;
   align-items: flex-end;
   height: 100%;
@@ -694,7 +694,8 @@ export default {
 
 .two-column-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  /* min(450px, 100%): a single column never exceeds the container on narrow screens */
+  grid-template-columns: repeat(auto-fit, minmax(min(450px, 100%), 1fr));
   gap: 1.75rem;
 }
 
@@ -780,6 +781,7 @@ export default {
 }
 
 .transactions-table thead {
+  /* Sticks inside .transactions-table-container (its own scroll area), so top: 0 is correct and independent of the page filter bar */
   position: sticky;
   top: 0;
   background: #f8fafc;
@@ -788,7 +790,7 @@ export default {
 
 .transactions-table th {
   text-align: left;
-  padding: 0.625rem 0.75rem;
+  padding: var(--space-3);
   font-weight: 600;
   color: #475569;
   font-size: 0.75rem;

@@ -344,7 +344,7 @@ const close = () => {
 }
 
 .btn-secondary {
-  padding: 0.625rem 1.25rem;
+  padding: var(--space-3) var(--space-6);
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
   border-radius: 8px;

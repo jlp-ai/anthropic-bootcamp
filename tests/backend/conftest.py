@@ -22,6 +22,19 @@ def client():
 
 
 @pytest.fixture
+def clean_restocking_orders():
+    """Empty the in-memory restocking orders before and after a test.
+
+    The list is cleared in place (not rebound) because main.py holds a reference
+    to the same list object imported from mock_data.
+    """
+    from mock_data import submitted_restocking_orders
+    submitted_restocking_orders.clear()
+    yield submitted_restocking_orders
+    submitted_restocking_orders.clear()
+
+
+@pytest.fixture
 def sample_inventory_item():
     """Sample inventory item for testing."""
     return {
